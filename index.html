@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Life Game</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #243247;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --good: #22c55e;
+      --bad: #ef4444;
+      --accent: #38bdf8;
+      --gold: #f59e0b;
+      --border: rgba(255,255,255,0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(180deg, #0b1220 0%, var(--bg) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px;
+    }
+
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .install-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(56,189,248,0.12);
+      border: 1px solid rgba(56,189,248,0.25);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+    }
+
+    .card h2, .card h3 {
+      margin-top: 0;
+    }
+
+    .big-stat {
+      font-size: 1.15rem;
+      margin-bottom: 8px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 18px;
+      background: #334155;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0;
+    }
+
+    .progress {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--good), #4ade80);
+      transition: width 0.25s ease;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      margin: 5px 0;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--good);
+      color: #052e16;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover { filter: brightness(1.05); }
+    .negative { background: var(--bad); color: white; }
+    .secondary { background: var(--accent); color: #082f49; }
+    .gold { background: var(--gold); color: #451a03; }
+    .ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    input, select {
+      width: 100%;
+      margin: 6px 0 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+    }
+
+    label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 8px;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    li {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      background: rgba(255,255,255,0.02);
+    }
+
+    .reward-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .reward-meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      margin-left: 6px;
+    }
+
+    .tag.ready { background: rgba(34,197,94,0.15); color: #86efac; }
+    .tag.locked { background: rgba(239,68,68,0.15); color: #fca5a5; }
+    .tag.auto { background: rgba(56,189,248,0.15); color: #7dd3fc; }
+
+    .tiny {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .spacer { height: 8px; }
+
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      h1 { font-size: 1.7rem; }
+      button { flex: 1 1 calc(50% - 10px); }
+      .reward-item { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🎮 Life Game</h1>
+    <div class="subtitle">Byg momentum, level op, og indløs rewards uden at miste progression.</div>
+
+    <div class="install-banner" id="installBanner">
+      <div><strong>Installer appen</strong><div class="tiny">Læg Life Game på hjemmeskærmen for en rigtig app-følelse.</div></div>
+      <button class="secondary" id="installBtn">Installer</button>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>📈 Progression</h2>
+        <div class="big-stat">Level: <strong id="level"></strong></div>
+        <div class="big-stat">Total XP: <strong id="totalXp"></strong></div>
+        <div class="big-stat">XP mod næste level: <strong><span id="xpInLevel"></span> / <span id="xpPerLevel"></span></strong></div>
+        <div class="progress-bar"><div class="progress" id="progress"></div></div>
+        <div class="tiny" id="nextRewardHint"></div>
+        <div class="spacer"></div>
+        <div class="row">
+          <button class="ghost" onclick="resetGame()">🔄 Reset alt</button>
+          <button class="ghost" onclick="resetRewardsOnly()">🎁 Reset rewards</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>⚔️ Daily quests</h2>
+        <div class="row">
+          <button onclick="addXP(20)">📚 Læs (+20)</button>
+          <button onclick="addXP(30)">💻 Arbejde (+30)</button>
+          <button onclick="addXP(25)">🏋️ Træning (+25)</button>
+          <button onclick="addXP(15)">🧘 Meditation (+15)</button>
+          <button onclick="addXP(10)">🚶 Gåtur (+10)</button>
+          <button onclick="addXP(15)">📵 Gåtur uden telefon (+15)</button>
+        </div>
+
+        <h3>💀 Bad habits</h3>
+        <div class="row">
+          <button class="negative" onclick="addXP(-20)">📱 Reels (-20)</button>
+          <button class="negative" onclick="addXP(-30)">🚬 Snus (-30)</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>✨ Tilføj reward</h2>
+        <label for="rewardName">Reward navn</label>
+        <input id="rewardName" placeholder="Fx God kaffe ude, ny bog, massage" />
+
+        <label for="rewardLevel">Kræver level</label>
+        <input id="rewardLevel" type="number" min="1" value="2" />
+
+        <label for="rewardMode">Hvordan skal den bruges?</label>
+        <select id="rewardMode">
+          <option value="specific">Kun på det level</option>
+          <option value="bank">Læg i reward-bank (kan indløses senere)</option>
+        </select>
+
+        <button class="secondary" onclick="addReward()">➕ Gem reward</button>
+        <div class="tiny">Du kan enten låse en reward til et bestemt level eller lægge den i banken og bruge den senere.</div>
+      </section>
+    </div>
+
+    <div class="grid" style="margin-top:16px;">
+      <section class="card">
+        <h2>🏆 Level rewards</h2>
+        <ul id="specificRewardsList"></ul>
+      </section>
+
+      <section class="card">
+        <h2>🏦 Reward-bank</h2>
+        <ul id="bankRewardsList"></ul>
+      </section>
+
+      <section class="card">
+        <h2>🎁 Klar til indløsning</h2>
+        <ul id="claimableRewardsList"></ul>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'lifeGameStateV3';
+    const XP_PER_LEVEL = 100;
+
+    function makeId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+    }
+
+    function createFreshDefaultState() {
+      return {
+        totalXp: 0,
+        specificRewards: [
+          { id: makeId(), name: 'God kaffe ude', requiredLevel: 2, claimed: false },
+          { id: makeId(), name: 'Takeaway uden dårlig samvittighed', requiredLevel: 4, claimed: false }
+        ],
+        bankRewards: [
+          { id: makeId(), name: 'Biograftur', requiredLevel: 3, claimed: false },
+          { id: makeId(), name: 'Køb en lille ting du oprigtigt vil have', requiredLevel: 6, claimed: false }
+        ]
+      };
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createFreshDefaultState();
+      try {
+        const parsed = JSON.parse(raw);
+        return {
+          totalXp: Number.isFinite(parsed.totalXp) ? parsed.totalXp : 0,
+          specificRewards: Array.isArray(parsed.specificRewards) ? parsed.specificRewards : [],
+          bankRewards: Array.isArray(parsed.bankRewards) ? parsed.bankRewards : []
+        };
+      } catch {
+        return createFreshDefaultState();
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getLevelFromXp(totalXp) {
+      return Math.floor(totalXp / XP_PER_LEVEL) + 1;
+    }
+
+    function getXpInLevel(totalXp) {
+      return totalXp % XP_PER_LEVEL;
+    }
+
+    function addXP(amount) {
+      state.totalXp = Math.max(0, state.totalXp + amount);
+      saveState();
+      updateUI();
+    }
+
+    function addReward() {
+      const nameEl = document.getElementById('rewardName');
+      const levelEl = document.getElementById('rewardLevel');
+      const modeEl = document.getElementById('rewardMode');
+
+      const name = nameEl.value.trim();
+      const requiredLevel = Math.max(1, parseInt(levelEl.value, 10) || 1);
+      const mode = modeEl.value;
+
+      if (!name) {
+        alert('Skriv et reward-navn først.');
+        return;
+      }
+
+      const reward = {
+        id: makeId(),
+        name,
+        requiredLevel,
+        claimed: false
+      };
+
+      if (mode === 'specific') {
+        state.specificRewards.push(reward);
+      } else {
+        state.bankRewards.push(reward);
+      }
+
+      nameEl.value = '';
+      saveState();
+      updateUI();
+    }
+
+    function claimReward(id, type) {
+      const list = type === 'specific' ? state.specificRewards : state.bankRewards;
+      const reward = list.find(r => r.id === id);
+      if (!reward) return;
+      reward.claimed = true;
+      saveState();
+      updateUI();
+    }
+
+    function deleteReward(id, type) {
+      if (type === 'specific') {
+        state.specificRewards = state.specificRewards.filter(r => r.id !== id);
+      } else {
+        state.bankRewards = state.bankRewards.filter(r => r.id !== id);
+      }
+      saveState();
+      updateUI();
+    }
+
+    function resetGame() {
+      const confirmed = confirm('Vil du resette alt? XP, levels og rewards nulstilles.');
+      if (!confirmed) return;
+      state = createFreshDefaultState();
+      saveState();
+      updateUI();
+      alert('Alt er nulstillet.');
+    }
+
+    function resetRewardsOnly() {
+      const confirmed = confirm('Vil du kun resette rewards? Din XP beholdes.');
+      if (!confirmed) return;
+      state.specificRewards = [];
+      state.bankRewards = [];
+      saveState();
+      updateUI();
+      alert('Rewards er nulstillet, men din XP er beholdt.');
+    }
+
+    function renderRewards(listId, rewards, type, currentLevel, emptyText) {
+      const el = document.getElementById(listId);
+      el.innerHTML = '';
+
+      if (!rewards.length) {
+        el.innerHTML = `<li>${emptyText}</li>`;
+        return;
+      }
+
+      rewards
+        .sort((a, b) => a.requiredLevel - b.requiredLevel)
+        .forEach(reward => {
+          const isReady = currentLevel >= reward.requiredLevel;
+          const statusTag = reward.claimed
+            ? '<span class="tag auto">Indløst</span>'
+            : isReady
+              ? '<span class="tag ready">Klar</span>'
+              : '<span class="tag locked">Låst</span>';
+
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <div class="reward-item">
+              <div>
+                <strong>${escapeHtml(reward.name)}</strong> ${statusTag}
+                <div class="reward-meta">Kræver level ${reward.requiredLevel}</div>
+              </div>
+              <div class="row">
+                ${(!reward.claimed && isReady) ? `<button class="gold" onclick="claimReward('${reward.id}', '${type}')">Indløs</button>` : ''}
+                <button class="ghost" onclick="deleteReward('${reward.id}', '${type}')">Slet</button>
+              </div>
+            </div>
+          `;
+          el.appendChild(li);
+        });
+    }
+
+    function renderClaimable(currentLevel) {
+      const el = document.getElementById('claimableRewardsList');
+      el.innerHTML = '';
+
+      const allReady = [
+        ...state.specificRewards.map(r => ({ ...r, type: 'specific' })),
+        ...state.bankRewards.map(r => ({ ...r, type: 'bank' }))
+      ].filter(r => !r.claimed && currentLevel >= r.requiredLevel);
+
+      if (!allReady.length) {
+        el.innerHTML = '<li>Ingen rewards er klar endnu. Du sparer op 👌</li>';
+        return;
+      }
+
+      allReady
+        .sort((a, b) => a.requiredLevel - b.requiredLevel)
+        .forEach(reward => {
+          const li = document.createElement('li');
+          const typeLabel = reward.type === 'specific' ? 'Level reward' : 'Fra reward-bank';
+          li.innerHTML = `
+            <div class="reward-item">
+              <div>
+                <strong>${escapeHtml(reward.name)}</strong>
+                <div class="reward-meta">${typeLabel} · krævede level ${reward.requiredLevel}</div>
+              </div>
+              <button class="gold" onclick="claimReward('${reward.id}', '${reward.type === 'specific' ? 'specific' : 'bank'}')">Indløs</button>
+            </div>
+          `;
+          el.appendChild(li);
+        });
+    }
+
+    function getNextRewardHint(currentLevel) {
+      const locked = [
+        ...state.specificRewards,
+        ...state.bankRewards
+      ]
+        .filter(r => !r.claimed && r.requiredLevel > currentLevel)
+        .sort((a, b) => a.requiredLevel - b.requiredLevel);
+
+      if (!locked.length) {
+        return 'Ingen kommende rewards defineret endnu — du kan stadig spare levels op og tilføje rewards senere.';
+      }
+
+      const next = locked[0];
+      return `Næste reward: ${next.name} ved level ${next.requiredLevel}.`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function updateUI() {
+      const currentLevel = getLevelFromXp(state.totalXp);
+      const xpInLevel = getXpInLevel(state.totalXp);
+      const progressPercent = (xpInLevel / XP_PER_LEVEL) * 100;
+
+      document.getElementById('level').textContent = currentLevel;
+      document.getElementById('totalXp').textContent = state.totalXp;
+      document.getElementById('xpInLevel').textContent = xpInLevel;
+      document.getElementById('xpPerLevel').textContent = XP_PER_LEVEL;
+      document.getElementById('progress').style.width = `${progressPercent}%`;
+      document.getElementById('nextRewardHint').textContent = getNextRewardHint(currentLevel);
+
+      renderRewards('specificRewardsList', state.specificRewards, 'specific', currentLevel, 'Ingen faste level rewards endnu.');
+      renderRewards('bankRewardsList', state.bankRewards, 'bank', currentLevel, 'Din reward-bank er tom endnu.');
+      renderClaimable(currentLevel);
+    }
+
+    let deferredPrompt = null;
+    const installBanner = document.getElementById('installBanner');
+    const installBtn = document.getElementById('installBtn');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBanner.style.display = 'flex';
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBanner.style.display = 'none';
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js');
+      });
+    }
+
+    updateUI();
+  </script>
+</body>
+</html>
